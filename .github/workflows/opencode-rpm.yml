@@ -1,0 +1,55 @@
+name: Unofficial OpenCode RPMs
+on:
+  workflow_dispatch:
+  push:
+    tags: ["unofficial-v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
+        with:
+          bun-version: 1.2.11
+      - name: Build and test both installation modes
+        run: |
+          ./release.sh dist-rpm
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            version=$(node -p 'require("./package.json").dependencies["@opencode/server"]')
+            test "$GITHUB_REF_NAME" = "unofficial-v$version"
+            test -f "dist-rpm/opencode-server-$version-1.noarch.rpm"
+            test -f "dist-rpm/opencode-web-$version-1.noarch.rpm"
+          fi
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: rpm
+          path: dist-rpm/
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/unofficial-v')
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: rpm
+          path: rpm
+      - name: Stage draft for native verification
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd rpm
+          sha256sum --check SHA256SUMS.txt
+          gh release create "$GITHUB_REF_NAME" --verify-tag --repo "$GITHUB_REPOSITORY" \
+            --title "Unofficial OpenCode ${GITHUB_REF_NAME#unofficial-v} RPMs for Fedora 45" \
+            --notes "Unofficial community packages by Open-Transactions, independent of the upstream OpenCode project. Fedora 45 noarch RPMs, unsigned. Install opencode-server for the loopback API and optionally opencode-web for the browser UI. See the [installation instructions](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME/README.md)." \
+            --draft *.rpm SHA256SUMS.txt

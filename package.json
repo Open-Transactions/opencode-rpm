@@ -1,0 +1,28 @@
+{
+  "name": "opencode-rpm",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node smoke.mjs"
+  },
+  "dependencies": {
+    "@effect/platform-node": "4.1.0",
+    "@opencode/server": "2.7.0",
+    "effect": "4.1.0"
+  },
+  "overrides": {
+    "@effect/platform-node-shared": "4.1.0",
+    "ws": "8.23.4",
+    "tar": "8.2.3",
+    "glob": "15.0.20",
+    "minimatch": "11.0.31",
+    "gitlab-ai-provider": {
+      "zod": "4.6.7"
+    }
+  },
+  "upstream": {
+    "commit": "0bca64a044e2313bc4120aabb9b7eef995dcee1c",
+    "sha256": "da3079ad0a80fa2c4c751ac5a14e1d6f7877f2529cbc417a039fe563e7171c60"
+  }
+}

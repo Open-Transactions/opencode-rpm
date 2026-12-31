@@ -1,0 +1,1 @@
+- [x] [Build, verify and automate releases of the headless server and optional PWA as noarch RPMs](PLAN.md)
