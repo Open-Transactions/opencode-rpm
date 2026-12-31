@@ -11,7 +11,7 @@ jobs:
   build:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
@@ -26,7 +26,7 @@ jobs:
             test -f "dist-rpm/opencode-server-$version-1.noarch.rpm"
             test -f "dist-rpm/opencode-web-$version-1.noarch.rpm"
           fi
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: rpm
           path: dist-rpm/
@@ -34,21 +34,21 @@ jobs:
 
   publish:
     needs: build
-    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/unofficial-v')
     runs-on: ubuntu-24.04
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: rpm
           path: rpm
+      - run: cd rpm && sha256sum --check SHA256SUMS.txt
       - name: Stage draft for native verification
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/unofficial-v')
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           cd rpm
-          sha256sum --check SHA256SUMS.txt
           gh release create "$GITHUB_REF_NAME" --verify-tag --repo "$GITHUB_REPOSITORY" \
             --title "Unofficial OpenCode ${GITHUB_REF_NAME#unofficial-v} RPMs for Fedora 45" \
             --notes "Unofficial community packages by Open-Transactions, independent of the upstream OpenCode project. Fedora 45 noarch RPMs, unsigned. Install opencode-server for the loopback API and optionally opencode-web for the browser UI. See the [installation instructions](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME/README.md)." \
