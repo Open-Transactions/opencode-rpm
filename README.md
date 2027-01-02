@@ -56,17 +56,27 @@ Restart each instance after upgrades or configuration changes. An existing /etc/
 
 Each port gets a private working directory and database under /var/lib/opencode/PORT/work, separate home, data and state directories alongside it, cache under /var/cache/opencode/PORT and runtime files under /run/opencode/PORT. The service creates no login runtime directory for another user. All instances run as the same Unix account and can access each other’s data. Use separate containers or accounts for mutually untrusted users.
 
-## Listen on irohnet
+### Custom unit overrides
 
-With revision 4 or later, run `ip -br -4 address` on the server. Find the IPv4 address assigned to the intended irohnet tunnel. Put that address alone (no prefix length) in the instance’s `/etc/opencode/PORT/env.conf`. For example, if the server owns 10.77.0.2 on that tunnel, add this line.
+Check the active unit with `systemctl show opencode-server@4096 -p FragmentPath -p ConfigurationDirectory -p StateDirectory`. OpenCode initializes `$XDG_CONFIG_HOME/opencode` even when OPENCODE_CONFIG points to a separate file. The packaged template provisions this directory with `ConfigurationDirectory=opencode/%i/opencode`.
+
+If a custom unit sets `XDG_CONFIG_HOME=/var/lib/opencode/%i/config`, add a separate `StateDirectory=opencode/%i/config` line under `[Service]` alongside the existing state directories. This lets systemd create the writable directory for the service account. Keep the administrator’s configuration and password files protected. Run `sudo systemctl daemon-reload` after editing a unit and restart affected instances.
+
+## Bind to a local IPv4 address
+
+Revision 4 and later listen on 127.0.0.1 by default. To allow remote connections, use `ip -br -4 address` to find an IPv4 address assigned to the server. Set `OPENCODE_HOST` in **`/etc/opencode/common.env`** to share the address across instances. For example, on a host assigned 192.0.2.10, use this line.
 
 ```ini
-OPENCODE_HOST=10.77.0.2
+OPENCODE_HOST=192.0.2.10
 ```
 
-Keep OPENCODE_SERVER_PASSWORD set. Restart the instance and check its listener with `sudo ss -ltnp`. Use the irohnet address or its matching DNS name from a permitted peer. For example, port 4096 on the example address would be `http://10.77.0.2:4096`. This serves the API and optional web app on one address. A browser may require HTTPS or a localhost tunnel for PWA installation.
+The unit reads `/etc/opencode/PORT/env.conf` last. Set `OPENCODE_HOST` there to override the shared address for one instance. Use `127.0.0.1` to keep that instance local. Keep each instance’s password in its own file. Use a single IPv4 address without a prefix length. Blank values, DNS names and wildcard binds are rejected.
 
-Omit OPENCODE_HOST for 127.0.0.1. Wildcards, blank values and DNS names are rejected. If the address is unavailable at boot, the packaged service retries on failure. Binding selects a destination address. Restrict incoming traffic to trusted peers using irohnet policy and the host firewall. The launcher does not add TLS or manage firewall rules.
+Restart each affected instance and check the listener with `sudo ss -ltnp`. If the address is unavailable at boot, the packaged service retries. The API and optional web app share one listener. Restrict access to trusted clients with your firewall. The server uses HTTP.
+
+## Browser installation
+
+Use HTTPS or an SSH tunnel to localhost for PWA installation. If the page loads but the browser offers no install icon, check `window.isSecureContext` in the browser console and inspect **Application → Manifest** and **Service Workers** in Chromium DevTools. A browser may offer a manual install command even when automatic installation prompts are unavailable.
 
 ## Build and release
 

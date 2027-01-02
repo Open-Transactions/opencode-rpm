@@ -10,7 +10,7 @@
 2. Pass the file to the server and package an opt-in service template with per-port directories.
 3. Check the unit, service account and configuration on install and upgrade. Run both package modes before publication.
 
-## irohnet
+## IPv4 listener
 
 1. Check the default and a second address against revision 3, including the reported URL.
 2. Pass a specific IPv4 address into the existing listener. Reject wildcard and malformed values.

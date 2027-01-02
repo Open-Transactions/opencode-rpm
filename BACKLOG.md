@@ -1,3 +1,3 @@
 - [x] [Build, verify and automate releases of the headless server and optional PWA as noarch RPMs](PLAN.md)
 - [x] [Honor OPENCODE_CONFIG and ship an opt-in systemd template](PLAN.md#service-instances)
-- [x] [Bind a server instance to its irohnet IPv4 address](PLAN.md#irohnet)
+- [x] [Bind a server instance to a local IPv4 address](PLAN.md#ipv4-listener)
