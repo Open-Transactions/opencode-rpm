@@ -23,7 +23,7 @@ const program = Effect.gen(function* () {
       password,
       database: { path: resolve("opencode.db") },
       models: { fetch: false },
-      config: { project: false, claude: false },
+      config: { file: process.env.OPENCODE_CONFIG, project: false, claude: false },
       instructions: { claude: false },
       fs: { filewatcher: false, fff: false },
     },

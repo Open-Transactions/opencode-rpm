@@ -2,7 +2,7 @@
 
 Community packaging by Open-Transactions. This is independent of [upstream OpenCode](https://github.com/anomalyco/opencode). [Download the latest unofficial release](https://github.com/Open-Transactions/opencode-rpm/releases/latest).
 
-The two noarch RPMs use Node.js 26 and ripgrep from Fedora. Install the server alone for CLI access. Add the matching web package to serve Rune and its PWA on the same port. Neither package installs a TUI, browser policy, proxy or system service.
+The two noarch RPMs use Node.js 26 and ripgrep from Fedora. Install the server alone for CLI access. Add the matching web package to serve Rune and its PWA on the same port. The server includes an opt-in systemd template and an unprivileged opencode account. No service starts on installation. Neither package installs a TUI, browser policy or proxy.
 
 ## Install and start
 
@@ -28,6 +28,33 @@ exec opencode-server
 ```
 
 The launcher prints its loopback URL. OPENCODE_PORT defaults to 0 for an available port. For remote access, forward a free local port to that loopback port over SSH. Open the forwarded localhost URL, sign in, then use the browser’s install command. Keep the same client origin across visits. A remote HTTPS proxy is another option. Keep the API private. A single shared password does not isolate users.
+
+## Optional systemd instances
+
+Choose an unused port from 1024 to 65535. For example, to run on 4096, prepare the following files once. Preserve existing files if upgrading.
+
+```bash
+port=4096
+sudo install -d -o root -g opencode -m 0750 /etc/opencode/$port
+sudoedit /etc/opencode/$port/opencode.jsonc
+sudo chown root:opencode /etc/opencode/$port/opencode.jsonc
+sudo chmod 0640 /etc/opencode/$port/opencode.jsonc
+sudo touch /etc/opencode/$port/env.conf
+sudo chown root:root /etc/opencode/$port/env.conf
+sudo chmod 0600 /etc/opencode/$port/env.conf
+sudoedit /etc/opencode/$port/env.conf
+```
+
+Use `{}` or your provider configuration in opencode.jsonc. In env.conf set `OPENCODE_SERVER_PASSWORD` to a unique strong password using a single `NAME=value` line. The optional /etc/opencode/common.env loads first. Leave OPENCODE_PORT and the directory variables to the unit. The launcher honors OPENCODE_CONFIG over XDG defaults.
+
+```bash
+sudo systemctl enable --now opencode-server@$port.service
+sudo systemctl status opencode-server@$port.service
+```
+
+Restart each instance after upgrades or configuration changes. An existing /etc/systemd/system/opencode-server@.service takes precedence over the packaged template. Compare it with /usr/lib/systemd/system/opencode-server@.service before adopting changes.
+
+Each port gets a private working directory and database under /var/lib/opencode/PORT/work, separate home, data and state directories alongside it, cache under /var/cache/opencode/PORT and runtime files under /run/opencode/PORT. The service creates no login runtime directory for another user. All instances run as the same Unix account and can access each other’s data. Use separate containers or accounts for mutually untrusted users.
 
 ## Build and release
 
@@ -55,4 +82,4 @@ git diff -- package.json package-lock.json
 
 The updater accepts an optional stable tag such as `v2.7.0`. It pins the Git commit, CLI SHA-256, npm server and matching Effect packages. Review dependency overrides on each update and remove them when upstream ships compatible fixes. Run the offline smoke tests on the target architectures before publishing. The checks cover server functionality and web routes, not every provider integration.
 
-The **Unofficial OpenCode RPMs** workflow supports manual test builds. After committing a reviewed upgrade, push a matching tag such as `unofficial-v2.7.0` to stage a draft release. The workflow checks the tag against the npm version and verifies both installation modes. Download the draft assets and verify the checksums. To repeat the native tests, put the RPMs in `dist/noarch/` inside a disposable Fedora 45 container with Node.js 26, ripgrep and git installed and run `./verify.sh`. Check the browser over a localhost tunnel. Publish the draft after the checks pass. Never reuse a published tag.
+The **Unofficial OpenCode RPMs** workflow supports manual test builds. After committing a reviewed upgrade, push a matching tag such as `unofficial-v2.7.0-2` (upstream version plus RPM Release, reset to 1 for a new upstream version) to stage a draft release. The workflow checks the tag against the npm version and RPM revision and verifies both installation modes. Download the draft assets and verify the checksums. To repeat the native tests, put the RPMs in `dist/noarch/` inside a disposable Fedora 45 container with Node.js 26, ripgrep and git installed and run `./verify.sh`. Check the browser over a localhost tunnel. Publish the draft after the checks pass. Never reuse a published tag.

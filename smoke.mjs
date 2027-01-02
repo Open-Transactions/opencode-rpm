@@ -3,13 +3,15 @@ import assert from "node:assert/strict"
 import { spawn } from "node:child_process"
 import { randomUUID } from "node:crypto"
 import { once } from "node:events"
-import { mkdtemp, rm } from "node:fs/promises"
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { createInterface } from "node:readline"
 import { web } from "./checks/web.mjs"
 
 const dir = await mkdtemp(join(tmpdir(), "oc-"))
+const config = join(dir, "etc")
+const file = join(config, "opencode.jsonc")
 const password = randomUUID()
 const title = randomUUID()
 const headers = {
@@ -22,7 +24,14 @@ async function boot(test) {
     cwd: dir,
     timeout: 45000,
     stdio: ["ignore", "pipe", "inherit"],
-    env: { HOME: dir, PATH: process.env.PATH, OPENCODE_PORT: "0", OPENCODE_SERVER_PASSWORD: password },
+    env: {
+      HOME: dir,
+      PATH: process.env.PATH,
+      OPENCODE_PORT: "0",
+      OPENCODE_SERVER_PASSWORD: password,
+      OPENCODE_CONFIG: file,
+      XDG_CONFIG_HOME: config,
+    },
   })
   const exit = once(child, "exit")
   const lines = createInterface({ input: child.stdout })
@@ -42,11 +51,17 @@ async function check(url, path, options) {
   return response.json()
 }
 try {
+  await mkdir(join(config, "opencode"), { recursive: true })
+  await writeFile(join(config, "opencode", "opencode.jsonc"), JSON.stringify({ model: "probe/default" }))
+  await writeFile(file, JSON.stringify({ model: "probe/instance" }))
   const id = await boot(async (url, pid) => {
     assert.equal((await fetch(url + "/api/info")).status, 401)
     const info = await check(url, "/api/info")
     assert.equal(info.pid, pid)
     console.log("authenticated", info.version, process.version, process.arch)
+    const entries = await check(url, "/api/config")
+    const models = entries.filter((entry) => entry.type === "document").map((entry) => entry.info.model?.model)
+    assert.deepEqual(models, ["default", "instance"], "OPENCODE_CONFIG should override XDG defaults")
     await web(url, process.argv.includes("--web"), headers)
     await workspace((path, options) => check(url, path, options))
     const created = await check(url, "/api/session", { method: "POST", body: JSON.stringify({ title }) })

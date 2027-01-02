@@ -1,1 +1,2 @@
 - [x] [Build, verify and automate releases of the headless server and optional PWA as noarch RPMs](PLAN.md)
+- [x] [Honor OPENCODE_CONFIG and ship an opt-in systemd template](PLAN.md#service-instances)

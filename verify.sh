@@ -8,6 +8,9 @@ for package in "${server[@]}" "${web[@]}"; do
   rpm -K --nosignature "$package"
 done
 dnf -y --disable-repo="*" install "${server[@]}"
+test -f /usr/lib/systemd/system/opencode-server@.service
+test -f /usr/lib/sysusers.d/opencode.conf
+test "$(id -gn opencode)" = opencode
 node-26 smoke.mjs
 dnf -y --disable-repo="*" install "${web[@]}"
 node-26 smoke.mjs --web

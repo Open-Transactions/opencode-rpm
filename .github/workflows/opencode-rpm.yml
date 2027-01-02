@@ -22,9 +22,11 @@ jobs:
           ./release.sh dist-rpm
           if [[ "$GITHUB_REF_TYPE" == tag ]]; then
             version=$(node -p 'require("./package.json").dependencies["@opencode/server"]')
+            revision=$(awk '/^Release:/ {print $2}' opencode.spec)
+            version="$version-$revision"
             test "$GITHUB_REF_NAME" = "unofficial-v$version"
-            test -f "dist-rpm/opencode-server-$version-1.noarch.rpm"
-            test -f "dist-rpm/opencode-web-$version-1.noarch.rpm"
+            test -f "dist-rpm/opencode-server-$version.noarch.rpm"
+            test -f "dist-rpm/opencode-web-$version.noarch.rpm"
           fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
