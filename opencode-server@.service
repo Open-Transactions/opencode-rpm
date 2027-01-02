@@ -1,5 +1,5 @@
 [Unit]
-Description=Unofficial OpenCode server on loopback port %i
+Description=Unofficial OpenCode server on port %i
 After=network.target
 
 [Service]

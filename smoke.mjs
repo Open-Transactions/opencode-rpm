@@ -1,6 +1,6 @@
 import { workspace } from "./checks/workspace.mjs"
 import assert from "node:assert/strict"
-import { spawn } from "node:child_process"
+import { spawn, spawnSync } from "node:child_process"
 import { randomUUID } from "node:crypto"
 import { once } from "node:events"
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises"
@@ -19,7 +19,7 @@ const headers = {
   "Content-Type": "application/json",
 }
 
-async function boot(test) {
+async function boot(test, host) {
   const child = spawn("/usr/bin/opencode-server", [], {
     cwd: dir,
     timeout: 45000,
@@ -27,6 +27,7 @@ async function boot(test) {
     env: {
       HOME: dir,
       PATH: process.env.PATH,
+      OPENCODE_HOST: host,
       OPENCODE_PORT: "0",
       OPENCODE_SERVER_PASSWORD: password,
       OPENCODE_CONFIG: file,
@@ -37,7 +38,9 @@ async function boot(test) {
   const lines = createInterface({ input: child.stdout })
   try {
     for await (const line of lines) {
-      if (/^http:\/\/127\.0\.0\.1:\d+$/.test(line)) return await test(line, child.pid)
+      if (!line.startsWith("http://")) continue
+      assert.equal(new URL(line).hostname, host ?? "127.0.0.1")
+      return await test(line, child.pid)
     }
     throw new Error("Server exited before readiness")
   } finally {
@@ -73,8 +76,20 @@ try {
     assert.equal((await check(url, "/api/info")).pid, pid)
     const loaded = await check(url, "/api/session/" + id)
     assert.equal(loaded.data.title, title)
-    console.log("session persisted across process restart")
-  })
+    assert.equal((await fetch(url + "/api/info")).status, 401)
+    await assert.rejects(fetch(url.replace("127.0.0.2", "127.0.0.1") + "/api/info"), (error) => error.cause?.code === "ECONNREFUSED")
+    console.log("session persisted across process restart on alternate address")
+  }, "127.0.0.2")
+  for (const host of ["", "0.0.0.0", "invalid"]) {
+    const result = spawnSync("/usr/bin/opencode-server", [], {
+      cwd: dir,
+      timeout: 10000,
+      encoding: "utf8",
+      env: { HOME: dir, PATH: process.env.PATH, OPENCODE_HOST: host, OPENCODE_SERVER_PASSWORD: password },
+    })
+    assert.equal(result.status, 1)
+    assert.match(result.stderr, /OPENCODE_HOST/)
+  }
 } finally {
   await rm(dir, { recursive: true, force: true })
 }

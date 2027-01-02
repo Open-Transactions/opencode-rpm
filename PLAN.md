@@ -9,3 +9,9 @@
 1. Verify an explicit configuration file overrides XDG defaults. Confirm the previous launcher fails this test.
 2. Pass the file to the server and package an opt-in service template with per-port directories.
 3. Check the unit, service account and configuration on install and upgrade. Run both package modes before publication.
+
+## irohnet
+
+1. Check the default and a second address against revision 3, including the reported URL.
+2. Pass a specific IPv4 address into the existing listener. Reject wildcard and malformed values.
+3. Verify the RPM on a private container network and on POWER. Keep loopback as the default.

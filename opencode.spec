@@ -3,7 +3,7 @@
 
 Name: opencode-server
 Version: %{oc_version}
-Release: 3
+Release: 4
 Summary: Unofficial OpenCode HTTP server for Node.js
 License: MIT
 URL: https://github.com/Open-Transactions/opencode-rpm
@@ -13,7 +13,7 @@ BuildRequires: systemd-rpm-macros
 Requires: nodejs26, ripgrep, git, /bin/sh
 
 %description
-Loopback-only OpenCode server with password authentication.
+OpenCode server with password authentication.
 
 %package -n opencode-web
 Summary: Unofficial OpenCode browser application

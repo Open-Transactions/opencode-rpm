@@ -53,5 +53,5 @@ jobs:
           cd rpm
           gh release create "$GITHUB_REF_NAME" --verify-tag --repo "$GITHUB_REPOSITORY" \
             --title "Unofficial OpenCode ${GITHUB_REF_NAME#unofficial-v} RPMs for Fedora 45" \
-            --notes "Unofficial community packages by Open-Transactions, independent of the upstream OpenCode project. Fedora 45 noarch RPMs, unsigned. Install opencode-server for the loopback API and optionally opencode-web for the browser UI. See the [installation instructions](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME/README.md)." \
+            --notes "Unofficial community packages by Open-Transactions, independent of the upstream OpenCode project. Fedora 45 noarch RPMs, unsigned. Install opencode-server for the API and optionally opencode-web for the browser UI. See the [installation instructions](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME/README.md)." \
             --draft *.rpm SHA256SUMS.txt
