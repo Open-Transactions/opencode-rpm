@@ -9,6 +9,7 @@ for package in "${server[@]}" "${web[@]}"; do
 done
 dnf -y --disable-repo="*" install "${server[@]}"
 test -f /usr/lib/systemd/system/opencode-server@.service
+grep -Fxq "ConfigurationDirectory=opencode/%i/opencode" /usr/lib/systemd/system/opencode-server@.service
 test -f /usr/lib/sysusers.d/opencode.conf
 test "$(id -gn opencode)" = opencode
 node-26 smoke.mjs

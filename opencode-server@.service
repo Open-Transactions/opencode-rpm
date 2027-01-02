@@ -9,7 +9,8 @@ Group=opencode
 UMask=0077
 NoNewPrivileges=yes
 
-ConfigurationDirectory=opencode/%i
+# OpenCode initializes this XDG subdirectory even with an explicit config file.
+ConfigurationDirectory=opencode/%i/opencode
 ConfigurationDirectoryMode=0750
 StateDirectory=opencode/%i/work opencode/%i/data opencode/%i/state opencode/%i/home
 StateDirectoryMode=0700

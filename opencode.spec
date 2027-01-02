@@ -3,7 +3,7 @@
 
 Name: opencode-server
 Version: %{oc_version}
-Release: 2
+Release: 3
 Summary: Unofficial OpenCode HTTP server for Node.js
 License: MIT
 URL: https://github.com/Open-Transactions/opencode-rpm
